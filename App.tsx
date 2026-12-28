@@ -60,6 +60,9 @@ const COPY = {
       'Inténtalo de nuevo o escribe al +506 8315 1806.',
     webLoading: 'Cargando el sitio No Pain...',
     webError: 'No pudimos cargar el sitio. Revisa tu conexión e inténtalo de nuevo.',
+    webPreviewNotice:
+      'En esta vista previa, el sitio oficial se abre aparte en el navegador.',
+    openWebsite: 'Abrir sitio oficial',
     retry: 'Reintentar',
   },
   en: {
@@ -96,6 +99,9 @@ const COPY = {
     linkErrorMessage: 'Try again or contact us at +506 8315 1806.',
     webLoading: 'Loading the No Pain website...',
     webError: 'We could not load the website. Check your connection and try again.',
+    webPreviewNotice:
+      'In this preview, the official website opens separately in your browser.',
+    openWebsite: 'Open official website',
     retry: 'Retry',
   },
 } satisfies Record<Locale, Record<string, string>>;
@@ -112,7 +118,9 @@ const COLORS = {
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>('es');
-  const [tab, setTab] = useState<Tab>('website');
+  const [tab, setTab] = useState<Tab>(() =>
+    Platform.OS === 'web' ? 'orders' : 'website',
+  );
   const [marketCode, setMarketCode] = useState<MarketCode>('CR');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [contactName, setContactName] = useState('');
@@ -122,6 +130,10 @@ export default function App() {
   const [webViewFailed, setWebViewFailed] = useState(false);
 
   const copy = COPY[locale];
+  const isLocalWebPreview =
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1'].includes(window.location.hostname);
   const market = MARKETS[marketCode];
   const buyerType = marketCode === 'CR' ? copy.studio : copy.distributor;
   const totalUnits = Object.values(quantities).reduce(
@@ -209,7 +221,7 @@ export default function App() {
           tab !== 'website' && styles.hiddenPanel,
         ]}
       >
-        {Platform.OS === 'web' ? (
+        {Platform.OS === 'web' && isLocalWebPreview ? (
           <iframe
             title={`No Pain ${copy.websiteTab}`}
             src={`http://127.0.0.1:8766/${locale}`}
@@ -221,6 +233,19 @@ export default function App() {
               width: '100%',
             }}
           />
+        ) : Platform.OS === 'web' ? (
+          <View style={styles.webPreviewFallback}>
+            <Text style={styles.webPreviewTitle}>{copy.websiteTab}</Text>
+            <Text style={styles.webPreviewText}>{copy.webPreviewNotice}</Text>
+            <a
+              href={`https://www.numbynopain.com/${locale}`}
+              target="_blank"
+              rel="noreferrer"
+              style={styles.webPreviewLink}
+            >
+              {copy.openWebsite}
+            </a>
+          </View>
         ) : webViewFailed ? (
           <View style={styles.webError}>
             <Text style={styles.webErrorText}>{copy.webError}</Text>
@@ -593,6 +618,36 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',
     backgroundColor: COLORS.background,
+  },
+  webPreviewFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 28,
+    backgroundColor: COLORS.background,
+  },
+  webPreviewTitle: {
+    color: COLORS.text,
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  webPreviewText: {
+    marginTop: 10,
+    color: COLORS.muted,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  webPreviewLink: {
+    marginTop: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: COLORS.accent,
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+    textDecorationLine: 'none',
   },
   hiddenPanel: {
     display: 'none',
